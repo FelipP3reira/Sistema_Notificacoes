@@ -73,6 +73,19 @@ desse padrão e sobrepõe as escolhas do usuário — opt-in liga, opt-out desli
 tipo, a notificação ainda cai no in-app. Uma notificação não some em silêncio só
 porque a configuração ficou vazia.
 
+**In-app em tempo real por SSE + Redis pub/sub.** O canal in-app grava a
+notificação e publica num canal Redis por usuário; o endpoint `GET /inapp/stream`
+assina esse canal e empurra um evento a cada notificação nova. SSE em vez de
+WebSocket porque o fluxo é só servidor→cliente. Cada stream usa uma conexão
+Redis dedicada (o `SUBSCRIBE` bloqueia o socket) e a fecha quando o cliente
+desconecta, para não vazar.
+
+**Marcar como lida é idempotente.** O `UPDATE ... WHERE lida_em IS NULL`
+preserva o momento da primeira leitura: marcar de novo não reescreve a data, e a
+condição também impede marcar item de outro usuário. O aviso em tempo real é
+melhor-esforço: se o publicador falhar, a notificação já está gravada e aparece
+no próximo carregamento da caixa.
+
 **Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
 rodando na subida é mais honesto que uma ferramenta de migração com versões —
 roda de novo sem quebrar e não esconde o esquema.
@@ -85,5 +98,5 @@ Em construção, por fatias:
 - [x] Núcleo de fila (reaproveitado do Sistema de Filas) + idempotência de notificação
 - [x] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
 - [x] Preferências (opt-in/opt-out) por tipo e canal, roteamento e fallback
-- [ ] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
+- [x] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
 - [ ] Digest/agrupamento
