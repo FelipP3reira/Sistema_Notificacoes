@@ -1,0 +1,61 @@
+# Sistema de Notificações
+
+Serviço de notificações multicanal — **in-app, e-mail e webhook** — com
+preferências por usuário, entrega assíncrona e agrupamento. Uma notificação vira
+uma entrega por canal elegível; cada canal falha e re-tenta por conta própria.
+
+## Stack
+
+- **Node + TypeScript** (ESM, modo estrito) + **Fastify**
+- **PostgreSQL** com **Kysely** (SQL tipado, sem ORM)
+- **Redis** para a fila de entrega e o pub/sub do tempo real
+- **Vitest** para os testes (integração contra o Postgres)
+
+## Como rodar
+
+Pré-requisitos: Node 20+ e Docker.
+
+```bash
+cp .env.example .env
+docker compose up -d          # Postgres na 5439, Redis na 6384
+npm install
+npm run migrar
+npm run dev                   # servidor em http://localhost:3009
+```
+
+```bash
+npm test                      # a suíte roda contra o Postgres do compose
+```
+
+O `docker compose up` cria o banco `notificacoes_teste` junto com o de trabalho.
+Os testes rodam contra ele, para nunca tocar nos dados de desenvolvimento.
+
+## Decisões
+
+**Kysely em vez de ORM.** As queries que importam aqui — roteamento por
+preferência, buffer do digest — valem mais explícitas que escondidas atrás de um
+ORM. O esquema tipado (`src/db/esquema.ts`) é a fonte única das tabelas: mudar
+uma coluna ali faz o compilador cobrar o ajuste em toda query.
+
+**A config falha na subida.** Falta de `DATABASE_URL` ou `REDIS_URL` derruba o
+processo no boot, não na primeira requisição. Errar cedo é mais barato.
+
+**Idempotência no banco, não na aplicação.** `UNIQUE (usuario_id,
+chave_idempotencia)` na tabela de notificações: a mesma chave nunca gera duas
+notificações, mesmo sob duas chamadas simultâneas. A regra vive onde a corrida
+acontece.
+
+**Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
+rodando na subida é mais honesto que uma ferramenta de migração com versões —
+roda de novo sem quebrar e não esconde o esquema.
+
+## Estado
+
+Em construção, por fatias:
+
+- [x] Bootstrap: Fastify, Kysely, Docker, migração, idempotência no esquema
+- [ ] Núcleo de fila (reaproveitado do Sistema de Filas) para entrega assíncrona
+- [ ] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
+- [ ] Preferências (opt-in/opt-out) e fallback de canal
+- [ ] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
+- [ ] Digest/agrupamento

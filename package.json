@@ -1,0 +1,39 @@
+{
+  "name": "sistema-notificacoes",
+  "version": "0.1.0",
+  "description": "Servi\u00e7o de notifica\u00e7\u00f5es multicanal (in-app, e-mail, webhook) com prefer\u00eancias por usu\u00e1rio",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/servidor.ts",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/servidor.js",
+    "tipos": "tsc --noEmit",
+    "lint": "eslint .",
+    "formatar": "prettier --write .",
+    "formato": "prettier --check .",
+    "migrar": "tsx --env-file=.env src/db/migrar.ts",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "fastify": "^5.1.0",
+    "ioredis": "^5.4.1",
+    "kysely": "^0.29.4",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/pg": "^8.11.10",
+    "eslint": "^9.17.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vitest": "^4.0.0"
+  },
+  "overrides": {
+    "brace-expansion": "5.0.8"
+  }
+}

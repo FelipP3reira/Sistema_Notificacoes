@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: notificacoes-postgres
+    environment:
+      POSTGRES_USER: notificacoes
+      POSTGRES_PASSWORD: notificacoes
+      POSTGRES_DB: notificacoes
+    ports:
+      - '5439:5432'
+    volumes:
+      - notificacoes-postgres:/var/lib/postgresql/data
+      # Cria o banco de teste na primeira subida do volume.
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U notificacoes']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: notificacoes-redis
+    ports:
+      - '6384:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  notificacoes-postgres:
