@@ -65,6 +65,33 @@ export async function migrar(url?: string): Promise<void> {
     await sql`
       CREATE INDEX IF NOT EXISTS ix_inapp_usuario ON inapp (usuario_id, criada_em DESC)
     `.execute(db);
+
+    // Buffer do digest: em vez de mandar 50 e-mails, as notificações de um tipo
+    // que o usuário configurou como digest esperam aqui e viram um resumo.
+    await sql`
+      CREATE TABLE IF NOT EXISTS digest_buffer (
+        id BIGSERIAL PRIMARY KEY,
+        usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        canal TEXT NOT NULL,
+        notificacao_id BIGINT NOT NULL REFERENCES notificacoes(id) ON DELETE CASCADE,
+        criada_em TIMESTAMPTZ NOT NULL DEFAULT now()
+      )
+    `.execute(db);
+
+    await sql`
+      CREATE INDEX IF NOT EXISTS ix_digest_usuario_canal
+        ON digest_buffer (usuario_id, canal)
+    `.execute(db);
+
+    // Quais tipos o usuário quer receber agrupados, e com que janela.
+    await sql`
+      CREATE TABLE IF NOT EXISTS digest_config (
+        usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+        tipo TEXT NOT NULL,
+        janela_segundos INTEGER NOT NULL DEFAULT 300,
+        PRIMARY KEY (usuario_id, tipo)
+      )
+    `.execute(db);
   } finally {
     await db.destroy();
   }

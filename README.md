@@ -86,9 +86,29 @@ condição também impede marcar item de outro usuário. O aviso em tempo real �
 melhor-esforço: se o publicador falhar, a notificação já está gravada e aparece
 no próximo carregamento da caixa.
 
+**Digest agrupa e-mail, não in-app.** Quando o usuário configura digest para um
+tipo, o e-mail vai para um buffer em vez de virar entrega imediata; um único job
+_delayed_ (que a fila já suporta) drena o buffer num resumo depois da janela. O
+in-app segue em tempo real — o digest existe para não inundar a caixa de e-mail,
+não para atrasar o badge. **50 notificações viram um resumo**, não 50 e-mails, e
+o agendamento do dreno é idempotente por (usuário, canal): a segunda notificação
+na janela não agenda outro dreno.
+
 **Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
 rodando na subida é mais honesto que uma ferramenta de migração com versões —
 roda de novo sem quebrar e não esconde o esquema.
+
+## Trade-offs conhecidos
+
+- **O usuário vem de um header (`X-Usuario-Id`), não de sessão.** Este é um
+  serviço de notificações; a autenticação é responsabilidade de quem o chama.
+  Num deploy real ficaria atrás de um gateway que injeta a identidade.
+- **O dreno do digest precisa de um worker rodando.** O job agendado só vira
+  resumo quando um worker consome a fila — o mesmo worker que entrega os outros
+  canais.
+- **A contagem de não lidas é uma query, não um contador cacheado.** Para
+  caixas muito grandes, valeria um contador incremental; no tamanho esperado, a
+  query com índice basta.
 
 ## Estado
 
@@ -99,4 +119,4 @@ Em construção, por fatias:
 - [x] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
 - [x] Preferências (opt-in/opt-out) por tipo e canal, roteamento e fallback
 - [x] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
-- [ ] Digest/agrupamento
+- [x] Digest/agrupamento (juntar num resumo em vez de inundar a caixa)
