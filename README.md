@@ -112,7 +112,7 @@ roda de novo sem quebrar e não esconde o esquema.
 
 ## Estado
 
-Em construção, por fatias:
+Construído em fatias, com um PR por fatia:
 
 - [x] Bootstrap: Fastify, Kysely, Docker, migração, idempotência no esquema
 - [x] Núcleo de fila (reaproveitado do Sistema de Filas) + idempotência de notificação
