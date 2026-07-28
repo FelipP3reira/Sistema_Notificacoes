@@ -52,10 +52,26 @@ export interface TabelaInApp {
   criada_em: CriadaEm;
 }
 
+export interface TabelaDigestBuffer {
+  id: Generated<number>;
+  usuario_id: number;
+  canal: Canal;
+  notificacao_id: number;
+  criada_em: CriadaEm;
+}
+
+export interface TabelaDigestConfig {
+  usuario_id: number;
+  tipo: string;
+  janela_segundos: ColumnType<number, number | undefined, number>;
+}
+
 export interface BancoDeDados {
   usuarios: TabelaUsuarios;
   preferencias: TabelaPreferencias;
   notificacoes: TabelaNotificacoes;
   entregas: TabelaEntregas;
   inapp: TabelaInApp;
+  digest_buffer: TabelaDigestBuffer;
+  digest_config: TabelaDigestConfig;
 }
