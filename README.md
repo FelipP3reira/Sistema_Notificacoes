@@ -63,6 +63,16 @@ um `4xx` é permanente (insistir num payload inválido só repete o erro, então
 job completa e a entrega fica como falha). O transporte de e-mail e o cliente
 HTTP são injetados, então os testes exercitam retry e assinatura HMAC sem rede.
 
+**Preferência tem padrão explícito.** Quando o usuário nunca configurou um
+par (tipo, canal), a regra é escrita, não implícita: in-app e e-mail entram por
+padrão, webhook é opt-in (exige um endpoint, não faz sentido ligar sozinho).
+Ausência de registro não pode virar comportamento acidental. O roteamento parte
+desse padrão e sobrepõe as escolhas do usuário — opt-in liga, opt-out desliga.
+
+**Fallback à prova de opt-out.** Se o usuário desligou todos os canais para um
+tipo, a notificação ainda cai no in-app. Uma notificação não some em silêncio só
+porque a configuração ficou vazia.
+
 **Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
 rodando na subida é mais honesto que uma ferramenta de migração com versões —
 roda de novo sem quebrar e não esconde o esquema.
@@ -74,6 +84,6 @@ Em construção, por fatias:
 - [x] Bootstrap: Fastify, Kysely, Docker, migração, idempotência no esquema
 - [x] Núcleo de fila (reaproveitado do Sistema de Filas) + idempotência de notificação
 - [x] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
-- [ ] Preferências (opt-in/opt-out) e fallback de canal
+- [x] Preferências (opt-in/opt-out) por tipo e canal, roteamento e fallback
 - [ ] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
 - [ ] Digest/agrupamento
