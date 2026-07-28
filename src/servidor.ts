@@ -1,6 +1,8 @@
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 
 import { config } from './config.js';
+import { db } from './db/conexao.js';
+import { registrarRotasInApp } from './rotas/inapp.js';
 
 // Envelope de erro único para toda a API: { erro: { codigo, mensagem } }.
 export function criarServidor(): FastifyInstance {
@@ -9,6 +11,8 @@ export function criarServidor(): FastifyInstance {
   });
 
   app.get('/saude', () => ({ status: 'ok', ambiente: config.ambiente }));
+
+  registrarRotasInApp(app, { db });
 
   app.setNotFoundHandler((_req, resposta) => {
     void resposta.status(404).send({
