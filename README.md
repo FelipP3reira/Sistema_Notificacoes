@@ -52,6 +52,17 @@ BullMQ: o retry por canal e a dead-letter já vêm desse núcleo. Cada canal de 
 notificação vira um job independente, então o e-mail pode falhar e re-tentar sem
 travar o in-app.
 
+**Canais atrás de uma interface comum.** `Canal.enviar(contexto)` é o contrato;
+`CanalInApp`, `CanalEmail` e `CanalWebhook` o implementam, e um `RegistroDeCanais`
+mapeia nome → canal. O worker de entrega nunca conhece as implementações — pede
+pelo nome. Adicionar um canal novo é registrá-lo; nada mais muda.
+
+**Permanente vs temporária decide o retry.** O canal lança `FalhaDeEntrega` com
+uma marca: um webhook `5xx` é temporário (a fila reagenda com backoff até a DLQ);
+um `4xx` é permanente (insistir num payload inválido só repete o erro, então o
+job completa e a entrega fica como falha). O transporte de e-mail e o cliente
+HTTP são injetados, então os testes exercitam retry e assinatura HMAC sem rede.
+
 **Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
 rodando na subida é mais honesto que uma ferramenta de migração com versões —
 roda de novo sem quebrar e não esconde o esquema.
@@ -62,7 +73,7 @@ Em construção, por fatias:
 
 - [x] Bootstrap: Fastify, Kysely, Docker, migração, idempotência no esquema
 - [x] Núcleo de fila (reaproveitado do Sistema de Filas) + idempotência de notificação
-- [ ] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
+- [x] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
 - [ ] Preferências (opt-in/opt-out) e fallback de canal
 - [ ] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
 - [ ] Digest/agrupamento
