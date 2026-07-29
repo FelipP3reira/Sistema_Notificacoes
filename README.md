@@ -45,6 +45,13 @@ chave_idempotencia)` na tabela de notificações: a mesma chave nunca gera duas
 notificações, mesmo sob duas chamadas simultâneas. A regra vive onde a corrida
 acontece.
 
+**A fila é reaproveitada, não plugada.** A entrega assíncrona monta sobre o
+mecanismo do [Sistema de Filas](https://github.com/FelipP3reira/Sistema_Filas) —
+ZSET + scripts Lua atômicos, com retry+backoff, DLQ e delayed jobs. Não plugo
+BullMQ: o retry por canal e a dead-letter já vêm desse núcleo. Cada canal de uma
+notificação vira um job independente, então o e-mail pode falhar e re-tentar sem
+travar o in-app.
+
 **Migração de um arquivo só.** Para este tamanho, `CREATE TABLE IF NOT EXISTS`
 rodando na subida é mais honesto que uma ferramenta de migração com versões —
 roda de novo sem quebrar e não esconde o esquema.
@@ -54,7 +61,7 @@ roda de novo sem quebrar e não esconde o esquema.
 Em construção, por fatias:
 
 - [x] Bootstrap: Fastify, Kysely, Docker, migração, idempotência no esquema
-- [ ] Núcleo de fila (reaproveitado do Sistema de Filas) para entrega assíncrona
+- [x] Núcleo de fila (reaproveitado do Sistema de Filas) + idempotência de notificação
 - [ ] Canais plugáveis (in-app, e-mail, webhook) e o worker com retry por canal
 - [ ] Preferências (opt-in/opt-out) e fallback de canal
 - [ ] Tempo real (SSE + Redis pub/sub) e marcação de lida/não lida
